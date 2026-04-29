@@ -1,12 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { WebSocketServer, WebSocket, type RawData } from "ws";
 
-// Hosts like Railway / Render / Fly inject a single PORT for inbound traffic.
-// Locally we fall back to 8080 to keep the existing dev URL stable.
 const PORT = process.env.PORT || 8080;
-server.listen(PORT, () => {
-  console.log(`Server listening on :${PORT}`);
-});
 
 const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
     if (req.url === "/health" || req.url === "/") {
@@ -19,6 +14,7 @@ const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
 });
 
 const wss = new WebSocketServer({ server: httpServer });
+
 interface User {
     socket: WebSocket;
     room: string;
@@ -39,20 +35,15 @@ wss.on("connection", (socket: WebSocket) => {
 
         if (parsedMessage.type === "chat") {
             let currentUserRoom: string | null = null;
-            for (let i = 0; i < allSockets.length; i++) {
-                const user = allSockets[i];
-                if (user && user.socket === socket) {
+            for (const user of allSockets) {
+                if (user.socket === socket) {
                     currentUserRoom = user.room;
                 }
             }
+            if (currentUserRoom === null) return;
 
-            if (currentUserRoom === null) {
-                return;
-            }
-
-            for (let i = 0; i < allSockets.length; i++) {
-                const user = allSockets[i];
-                if (user && user.room === currentUserRoom) {
+            for (const user of allSockets) {
+                if (user.room === currentUserRoom) {
                     user.socket.send(parsedMessage.payload.message);
                 }
             }
@@ -64,6 +55,7 @@ wss.on("connection", (socket: WebSocket) => {
     });
 });
 
+// Single listen — Railway injects PORT automatically
 httpServer.listen(PORT, () => {
     console.log(`Server listening on :${PORT} (HTTP + WebSocket)`);
 });
