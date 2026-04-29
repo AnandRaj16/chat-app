@@ -3,7 +3,10 @@ import { WebSocketServer, WebSocket, type RawData } from "ws";
 
 // Hosts like Railway / Render / Fly inject a single PORT for inbound traffic.
 // Locally we fall back to 8080 to keep the existing dev URL stable.
-const PORT = Number(process.env.PORT ?? 8080);
+const PORT = process.env.PORT || 8080;
+server.listen(PORT, () => {
+  console.log(`Server listening on :${PORT}`);
+});
 
 const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
     if (req.url === "/health" || req.url === "/") {
