@@ -16,7 +16,6 @@ const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
 });
 
 const wss = new WebSocketServer({ server: httpServer });
-
 interface User {
     socket: WebSocket;
     room: string;
@@ -63,5 +62,5 @@ wss.on("connection", (socket: WebSocket) => {
 });
 
 httpServer.listen(PORT, () => {
-    console.log(`Server listening on :${PORT} (HTTP + WebSocket upgrade)`);
+    console.log(`Server listening on :${PORT} (HTTP + WebSocket)`);
 });

@@ -1,159 +1,111 @@
-# Turborepo starter
+# chat-app
 
-This Turborepo starter is maintained by the Turborepo core team.
+## Run locally
 
-## Using this example
+### 1. Install dependencies
 
-Run the following command:
+From the repo root:
 
-```sh
-npx create-turbo@latest
+```bash
+cd apps/server   && bun install
+cd ../frontend   && bun install
 ```
 
-## What's inside?
+### 2. Start the WebSocket server
 
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+cd apps/server
+bun run run index.ts
 ```
 
-Without global `turbo`, use your package manager:
+You should see:
 
-```sh
-cd my-turborepo
-npx turbo build
-bun dlx turbo build
-bun exec turbo build
+```
+Server listening on :8080 (HTTP + WebSocket upgrade)
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The server runs on `ws://localhost:8080`. `GET /` and `GET /health` both return `200 ok` for healthchecks.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+### 3. Start the frontend
 
-```sh
-turbo build --filter=docs
+In a second terminal:
+
+```bash
+cd apps/frontend
+bun dev
 ```
 
-Without global `turbo`:
+Next prints:
 
-```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
+```
+- Local:         http://localhost:3000
+- Network:       http://<your-lan-ip>:3000
 ```
 
-### Develop
+Open `http://localhost:3000`. You'll land on the join screen.
 
-To develop all apps and packages, run the following command:
+### 4. Try it
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+1. Click **Create New Room** — generates a code like `Q4XKM7`.
+2. Enter a name → **Join Room**.
+3. Open the same URL in a **second browser window** (Incognito works as a separate "user"), enter a different name, paste the same code, **Join Room**.
+4. Send messages — both windows see them in real time.
 
-```sh
-cd my-turborepo
-turbo dev
+To test from another device on the same Wi-Fi, share the **Network** URL Next printed (`http://<your-lan-ip>:3000`). The frontend auto-derives the WebSocket URL from the page host, so no env config is needed for LAN.
+
+---
+
+## Available scripts
+
+### `apps/server`
+
+| Command            | What it does                              |
+| ------------------ | ----------------------------------------- |
+| `bun run dev`      | Start the server with file-watch reload   |
+| `bun run start`    | Start the server once (used in prod)      |
+| `bun run load-test`| Spawn 10 fake clients in one room and verify every broadcast is received |
+
+Configurable load-test (defaults: 10 clients × 3 messages each):
+
+```bash
+N=25 MESSAGES_PER_USER=5 ROOM=stress bun run load-test
 ```
 
-Without global `turbo`, use your package manager:
+### `apps/frontend`
 
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
-```
+| Command           | What it does                  |
+| ----------------- | ----------------------------- |
+| `bun dev`         | Start Next dev server         |
+| `bun run build`   | Production build              |
+| `bun run start`   | Serve the production build    |
+| `bun run lint`    | ESLint                        |
+| `bun run typecheck` | `tsc --noEmit`              |
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+---
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Environment variables
 
-```sh
-turbo dev --filter=web
-```
+The frontend supports two optional env vars (see `apps/frontend/.env.example`):
 
-Without global `turbo`:
+| Variable               | Default                               | When to set                                             |
+| ---------------------- | ------------------------------------- | ------------------------------------------------------- |
+| `NEXT_PUBLIC_WS_URL`   | derived from `window.location.hostname` | Production / cross-origin (frontend and server on different hosts). Must be `wss://` if the page is served over HTTPS. |
+| `NEXT_PUBLIC_WS_PORT`  | `8080`                                | If you run the server on a different port locally.      |
 
-```sh
-npx turbo dev --filter=web
-bun exec turbo dev --filter=web
-bun exec turbo dev --filter=web
-```
+The server respects `process.env.PORT` (used by Railway / Render / Fly), falling back to `8080`.
 
-### Remote Caching
+---
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+## Deploying
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+See [`DEPLOY.md`](./DEPLOY.md) for step-by-step Railway instructions (deploys both apps as separate services from this monorepo).
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+---
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+## Known limitations
 
-```sh
-cd my-turborepo
-turbo login
-```
+- **Single replica only.** Server state (`allSockets`) is in-memory; do not horizontally scale without adding a Redis/NATS pub/sub layer.
+- **No persistence.** Messages and rooms vanish on server restart.
+- **No auth / rate limit.** Anyone with the URL can join any room they know the code for.
 
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+These are intentional for a small ephemeral chat.
